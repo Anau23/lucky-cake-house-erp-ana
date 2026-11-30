@@ -1,0 +1,11 @@
+# Frontend
+frontend/node_modules
+frontend/dist
+frontend/.env
+frontend/*.tsbuildinfo
+
+# Umum
+.DS_Store
+Thumbs.db
+.vscode
+.idea
