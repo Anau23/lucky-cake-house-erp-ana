@@ -175,15 +175,21 @@ export function SalesOrderForm() {
   if (id && !so) return <Loading />
 
   const invoice = so?.invoices?.[0]
+  const hasSmart = isSo && Boolean(so?.delivery || invoice)
 
   return (
     <div className="p-5">
       <Breadcrumb items={[isSo ? { label: 'Sales Orders', to: '/sales-orders' } : { label: 'Quotations', to: '/quotations' }, so?.reference ?? 'New']} />
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-[#2C1A10]">Form {isSo ? 'Sales Order' : 'Quotation'}</h2>
-        {/* Smart button (seperti Odoo): Delivery dan Invoice */}
-        {isSo && (
-          <div className="flex items-center gap-2">
+      <h2 className="text-xl font-bold text-[#2C1A10] mb-4">Form {isSo ? 'Sales Order' : 'Quotation'}</h2>
+
+      {/* Grid 2 kolom: kiri = smart button + form, kanan = Info.
+          Baris 1 hanya berisi smart button, jadi kartu form dan kotak Info tetap sejajar di baris 2. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_16rem] gap-x-5">
+        {/* Smart button (seperti Odoo): Delivery dan Invoice.
+            Letaknya di luar kartu form, rata kanan, persis di atas status bar
+            (Quotation | Quotation Sent | Sales Order). */}
+        {hasSmart && (
+          <div className="flex items-center justify-end gap-2 mb-3">
             {so?.delivery && (
               <Link id="so-delivery" to={`/deliveries/${so.delivery.id}`} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[#E5D5C0] bg-white text-sm hover:bg-[#F3E9DA]">
                 <Icon name="inventory" size={15} className="text-[#C8892A]" />
@@ -204,10 +210,9 @@ export function SalesOrderForm() {
             )}
           </div>
         )}
-      </div>
+        {hasSmart && <div />}
 
-      <div className="flex gap-5">
-        <Card className="flex-1 min-w-0">
+        <Card className="min-w-0">
           <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#F3E9DA]">
             <div className="flex items-center gap-2">
               {!isSo && so && (
@@ -352,7 +357,7 @@ export function SalesOrderForm() {
           />
         </Card>
 
-        <div className="w-64 space-y-4">
+        <div className="space-y-4">
           <InfoBox>
             <strong>Quotation</strong> adalah draf penawaran harga untuk customer. Setelah customer setuju, klik <strong>Confirm</strong>: quotation
             menjadi <strong>Sales Order</strong> (pesanan pasti). Payment Terms terisi otomatis dari data customer.

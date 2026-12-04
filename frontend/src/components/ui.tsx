@@ -2,6 +2,7 @@
 // ui.tsx: komponen tampilan kecil yang dipakai ulang di semua halaman
 // ============================================================================
 import React from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 
 /** Class Tailwind yang dipakai berulang kali. */
@@ -219,10 +220,21 @@ export function Input({
 }
 
 /**
- * Dropdown pilihan.
- * - Kalau ada `onChange` → controlled (nilai dari state).
- * - Kalau tidak ada → uncontrolled (pakai defaultValue).
+ * Dropdown pilihan (buatan sendiri, bukan <select> bawaan browser).
+ *
+ * Kenapa tidak pakai <select>? Daftar pilihan <select> digambar oleh browser/Windows,
+ * jadi warnanya biru kaku dan tidak bisa diatur dengan CSS. Komponen ini membuat
+ * daftar sendiri supaya serasi dengan tema (krem, karamel, sudut membulat).
+ *
+ * Cara pakainya tetap sama seperti <select>, jadi halaman lain tidak perlu diubah:
+ * - Kalau ada `onChange` → controlled (nilai dari state). onChange menerima objek
+ *   berbentuk event, jadi `e.target.value` tetap bisa dipakai.
+ * - Kalau tidak ada → uncontrolled (nilai disimpan di state komponen ini).
  * `disabled` = mode View: dropdown terkunci.
+ *
+ * Daftar pilihan digambar lewat createPortal ke <body> dengan posisi `fixed`,
+ * supaya tidak terpotong oleh tabel atau kartu yang memakai overflow-hidden.
+ * Keyboard: panah atas/bawah memilih, Enter memilih, Esc menutup.
  */
 export function Select({
   id,
@@ -241,29 +253,146 @@ export function Select({
   disabled?: boolean
   placeholder?: string // pilihan kosong paling atas, contoh "Pilih produk"
 }) {
+  // Samakan bentuk pilihan menjadi { value, label }
+  const items = [
+    ...(placeholder !== undefined ? [{ value: '', label: placeholder }] : []),
+    ...options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o)),
+  ]
+
+  const [inner, setInner] = React.useState(value) // dipakai kalau uncontrolled
+  React.useEffect(() => setInner(value), [value]) // ikut berubah kalau data baru dimuat
+  const current = onChange ? value : inner
+  const selected = items.find((o) => o.value === current)
+
+  const [open, setOpen] = React.useState(false)
+  const [active, setActive] = React.useState(0) // baris yang disorot keyboard/mouse
+  const [pos, setPos] = React.useState({ top: 0, left: 0, width: 0, up: false })
+  const btnRef = React.useRef<HTMLButtonElement>(null)
+  const listRef = React.useRef<HTMLUListElement>(null)
+
+  // Hitung posisi daftar dari posisi tombol. Kalau ruang di bawah sempit, buka ke atas.
+  const place = React.useCallback(() => {
+    const r = btnRef.current?.getBoundingClientRect()
+    if (!r) return
+    const up = window.innerHeight - r.bottom < 260 && r.top > window.innerHeight - r.bottom
+    setPos({ top: up ? r.top - 4 : r.bottom + 4, left: r.left, width: r.width, up })
+  }, [])
+
+  const openList = () => {
+    if (disabled) return
+    place()
+    setActive(Math.max(0, items.findIndex((o) => o.value === current)))
+    setOpen(true)
+  }
+
+  const choose = (v: string) => {
+    if (onChange) onChange({ target: { value: v }, currentTarget: { value: v } } as unknown as React.ChangeEvent<HTMLSelectElement>)
+    else setInner(v)
+    setOpen(false)
+    btnRef.current?.focus()
+  }
+
+  // Saat terbuka: tutup kalau klik di luar, ikuti scroll dan ubah ukuran jendela
+  React.useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node
+      if (!btnRef.current?.contains(t) && !listRef.current?.contains(t)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [open, place])
+
+  // Baris yang disorot selalu terlihat saat dipilih dengan keyboard
+  React.useEffect(() => {
+    if (open) listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' })
+  }, [open, active])
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (disabled) return
+    if (!open) {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
+        e.preventDefault()
+        openList()
+      }
+      return
+    }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(items.length - 1, a + 1)) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(0, a - 1)) }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (items[active]) choose(items[active].value) }
+    else if (e.key === 'Escape' || e.key === 'Tab') setOpen(false)
+  }
+
+  const isPlaceholder = !selected || selected.value === ''
+
   return (
     <div className="relative">
-      <select
+      <button
+        ref={btnRef}
         id={id}
-        {...(onChange ? { value, onChange } : { defaultValue: value })}
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
         disabled={disabled}
-        className="w-full appearance-none px-3 py-2.5 bg-white border border-[#E5D5C0] rounded-lg text-sm text-[#374151] focus:outline-none focus:ring-2 focus:ring-[#C8892A]/30 focus:border-[#C8892A] transition-all pr-9"
+        onClick={() => (open ? setOpen(false) : openList())}
+        onKeyDown={onKeyDown}
+        className={`w-full text-left px-3 py-2.5 pr-9 bg-white border rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#C8892A]/30 focus:border-[#C8892A] disabled:cursor-default ${
+          open ? 'border-[#C8892A] ring-2 ring-[#C8892A]/30' : 'border-[#E5D5C0]'
+        } ${isPlaceholder ? 'text-gray-400' : 'text-[#374151]'}`}
       >
-        {placeholder !== undefined && <option value="">{placeholder}</option>}
-        {options.map((o) =>
-          typeof o === 'string' ? (
-            <option key={o}>{o}</option>
-          ) : (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ),
-        )}
-      </select>
-      {/* Ikon panah di kanan dropdown */}
-      <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+        <span className="block truncate">{selected?.label ?? placeholder ?? (current || '\u00a0')}</span>
+      </button>
+      {/* Ikon panah di kanan, berputar saat terbuka */}
+      <div className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}>
         <Icon name="chevron" size={14} />
       </div>
+
+      {open &&
+        createPortal(
+          <ul
+            ref={listRef}
+            role="listbox"
+            style={{
+              position: 'fixed',
+              left: pos.left,
+              width: Math.max(pos.width, 160),
+              ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }),
+            }}
+            className="z-50 max-h-60 overflow-auto py-1 bg-white border border-[#E5D5C0] rounded-lg shadow-lg shadow-[#2C1A10]/10"
+          >
+            {items.map((o, i) => {
+              const isSel = o.value === current && o.value !== '' // pilihan kosong (placeholder) tidak diberi warna terpilih
+              return (
+                <li
+                  key={o.value + i}
+                  role="option"
+                  aria-selected={isSel}
+                  onMouseEnter={() => setActive(i)}
+                  onMouseDown={(e) => e.preventDefault()} // supaya tombol tidak kehilangan fokus
+                  onClick={() => choose(o.value)}
+                  className={`mx-1 px-2.5 py-2 rounded-md text-sm cursor-pointer flex items-center justify-between gap-2 ${
+                    i === active ? 'bg-[#F3E9DA]' : ''
+                  } ${isSel ? 'text-[#C8892A] font-semibold' : o.value === '' ? 'text-gray-400' : 'text-[#374151]'}`}
+                >
+                  <span className="truncate">{o.label}</span>
+                  {isSel && (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  )}
+                </li>
+              )
+            })}
+          </ul>,
+          document.body,
+        )}
     </div>
   )
 }
