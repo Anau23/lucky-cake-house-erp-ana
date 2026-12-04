@@ -58,7 +58,7 @@ const EMPTY: Form = {
   track_inventory: true,
   qty_on_hand: '0',
   category: 'Cake',
-  unit: 'Unit',
+  unit: 'Units',
   sales_price: '',
   status: 'Active',
   internal_notes: '',
@@ -166,7 +166,7 @@ export function ProductForm() {
                   <Input id="pprice" value={form.sales_price} onChange={update('sales_price')} />
                   <span className="text-sm text-gray-400">per</span>
                   <div className="w-28 flex-shrink-0">
-                    <Select id="punit" value={form.unit} options={['Unit', 'kg', 'pcs', 'box', 'L']} onChange={update('unit')} />
+                    <Select id="punit" value={form.unit} options={['Units', 'kg', 'pcs', 'box', 'L']} onChange={update('unit')} />
                   </div>
                 </div>
               </FormField>
