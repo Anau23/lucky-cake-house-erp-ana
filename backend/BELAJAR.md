@@ -112,6 +112,8 @@ Isi tesnya ada di `tests/Feature/PurchaseFlowTest.php` dan `tests/Feature/SalesF
 
 Pelajaran dari tes: jangan menulis id langsung (misalnya `customer_id => 2`). Setiap tes selesai, RefreshDatabase membatalkan datanya (rollback), tetapi AUTO_INCREMENT di MySQL tidak ikut mundur. Tes berikutnya mendapat id baru. Karena itu tes mencari id lewat nama atau kode, misalnya `Customer::where('name', 'Kafe Kopi Senja')->value('id')`.
 
+Pelajaran kedua: `default('Draft')` di migration hanya diketahui oleh database. Setelah `Invoice::create([...])`, objek di PHP belum tahu nilai itu, jadi `state` di JSON berisi null. Solusinya, tulis nilai awal yang sama di model lewat `protected $attributes = ['state' => 'Draft', ...]`.
+
 ## 8. Latihan
 
 Coba kerjakan sendiri, lalu cek dengan menjalankan aplikasi.

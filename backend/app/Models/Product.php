@@ -12,6 +12,13 @@ class Product extends Model
 
     protected $guarded = ['id'];
 
+    /**
+     * Nilai awal, sama dengan default() di migration.
+     * Tanpa ini, model yang baru dibuat dengan create() tidak tahu nilai default
+     * dari database, sehingga JSON yang dikirim balik berisi null.
+     */
+    protected $attributes = ['product_type' => 'Goods', 'track_inventory' => true, 'unit' => 'Units', 'status' => 'Active'];
+
     // decimal:4 artinya angka dikirim ke frontend sebagai teks dengan 4 angka di belakang koma, contoh "95.0000".
     protected function casts(): array
     {
