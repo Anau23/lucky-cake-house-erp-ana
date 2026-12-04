@@ -51,18 +51,16 @@ Yang dibutuhkan (sekali saja):
 
    ```
    cd C:\laragon\www
-   git clone https://github.com/Anau23/NAMA-REPO.git erp-ana
+   git clone https://github.com/Anau23/lucky-cake-house-erp-ana.git erp-ana
    cd erp-ana
    ```
-
-   Ganti `NAMA-REPO` dengan nama repo ini.
 
 ### Langkah 2: Nyalakan MySQL dan buat database
 
 1. Di Laragon, klik **Start All**. Tunggu sampai Apache dan MySQL berwarna hijau.
-2. Klik tombol **Database** (membuka HeidiSQL), lalu klik **Open**.
-3. Klik kanan nama koneksi di kiri, pilih **Create new** lalu **Database**.
-4. Isi nama: `lucky_cake_house_ana`, klik **OK**.
+2. Buka `localhost/phpmyadmin`, klik tab **Databases**.
+3. Buat database `lucky_cake_house_ana` (collation `utf8mb4_unicode_ci`).
+4. Buat juga `lucky_cake_house_ana_test` untuk tes otomatis (biarkan kosong).
 
 ### Langkah 3: Jalankan backend (Laravel)
 
