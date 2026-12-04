@@ -108,7 +108,7 @@ Untuk mengecek alur Purchase dan Sales sekaligus, jalankan:
 php artisan test
 ```
 
-Isi tesnya ada di `tests/Feature/PurchaseFlowTest.php` dan `tests/Feature/SalesFlowTest.php`. Tes memakai database sementara, jadi data di MySQL tidak terganggu.
+Isi tesnya ada di `tests/Feature/PurchaseFlowTest.php` dan `tests/Feature/SalesFlowTest.php`. Tes memakai database MySQL terpisah bernama `lucky_cake_house_ana_test` (buat dulu di phpMyAdmin, kosong saja). Database utama `lucky_cake_house_ana` tidak terganggu.
 
 ## 8. Latihan
 
